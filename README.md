@@ -1,5 +1,7 @@
 # SmartNetwork AI
 
+Un assistant qui aide à analyser une topologie réseau, expliquer les erreurs de configuration et proposer des corrections.
+
 Prototype MVP de supervision réseau et d'aide au diagnostic. La première version
 met l'accent sur un parcours démontrable : connexion, réseau, équipement,
 mesure simulée, détection par règle et alerte explicable.
