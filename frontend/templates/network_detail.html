@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ network.name }} | SmartNetwork AI{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard' %}" class="back-link">← Tableau de bord</a>
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 my-3">
+  <div><p class="eyebrow">RÉSEAU AUTORISÉ · {{ network.site|default:"SITE NON PRÉCISÉ" }}</p><h1 class="h2 mb-1">{{ network.name }}</h1><p class="text-secondary">{{ network.description }}</p></div>
+  <span class="badge rounded-pill text-bg-warning">Démonstration simulée uniquement</span>
+</div>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <section class="card panel-card"><div class="card-body">
+      <h2 class="h5 mb-3">Équipements</h2>
+      {% for device in devices %}
+      <article class="device-card mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2">
+          <div><h3 class="h6 mb-1">{{ device.name }}</h3><span class="text-secondary small">{{ device.address }} · {{ device.get_device_type_display }}</span></div>
+          <span class="badge text-bg-light">{{ device.measurements.count }} mesure(s)</span>
+        </div>
+        <form class="simulation-form mt-3" method="post" action="{% url 'simulate' device.id %}">
+          {% csrf_token %}
+          <label class="form-label small" for="scenario-{{ device.id }}">Scénario isolé</label>
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" id="scenario-{{ device.id }}" name="scenario">
+              <option value="high_latency">Latence élevée</option><option value="unavailable">Aucune réponse</option><option value="recovered">Retour à la normale</option>
+            </select>
+            <button class="btn btn-sm btn-primary text-nowrap" type="submit">Simuler</button>
+          </div>
+        </form>
+        {% with latest=device.measurements.first %}
+        {% if latest %}<p class="small mt-3 mb-0">Dernière mesure : {% if latest.available %}{{ latest.latency_ms|default:"—" }} ms{% else %}aucune réponse{% endif %} · {{ latest.collected_at|date:"d/m/Y H:i" }} · <strong>{% if latest.is_simulated %}SIMULÉE{% else %}RÉELLE{% endif %}</strong></p>{% endif %}
+        {% endwith %}
+      </article>
+      {% empty %}<p class="empty-state">Aucun équipement dans ce réseau.</p>{% endfor %}
+    </div></section>
+  </div>
+  <div class="col-lg-4">
+    <section class="card panel-card"><div class="card-body">
+      <h2 class="h5 mb-3">Ajouter un équipement</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in device_form %}
+        <div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="text-danger small">{{ field.errors|join:", " }}</div>{% endif %}</div>
+        {% endfor %}
+        <button class="btn btn-primary" type="submit">Ajouter</button>
+      </form>
+    </div></section>
+  </div>
+</div>
+{% endblock %}

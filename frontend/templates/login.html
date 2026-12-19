@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Connexion | SmartNetwork AI{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+  <div class="col-md-6 col-lg-4">
+    <section class="card panel-card p-4">
+      <p class="eyebrow">SUPERVISION RÉSEAU</p>
+      <h1 class="h3 mb-4">Connexion</h1>
+      {% if form.errors %}<div class="alert alert-danger">Identifiant ou mot de passe incorrect.</div>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3"><label class="form-label" for="id_username">Nom d'utilisateur</label>{{ form.username }}</div>
+        <div class="mb-3"><label class="form-label" for="id_password">Mot de passe</label>{{ form.password }}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary w-100" type="submit">Se connecter</button>
+      </form>
+    </section>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('input[type="text"], input[type="password"]').forEach((input) => input.classList.add('form-control'));
+</script>
+{% endblock %}

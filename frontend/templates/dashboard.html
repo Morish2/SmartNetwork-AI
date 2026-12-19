@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord | SmartNetwork AI{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div><p class="eyebrow">VUE D'ENSEMBLE</p><h1 class="h2 mb-1">Tableau de bord</h1>
+    <p class="text-secondary mb-0">État indicatif de vos réseaux et mesures enregistrées.</p></div>
+  <span class="badge rounded-pill text-bg-warning">Prototype — données simulées</span>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="metric-card"><span>Réseaux actifs</span><strong>{{ networks|length }}</strong></div></div>
+  <div class="col-md-4"><div class="metric-card"><span>Alertes simulées ouvertes</span><strong>{{ alerts|length }}</strong></div></div>
+  <div class="col-md-4"><div class="metric-card"><span>Mesures récentes</span><strong>{{ recent_measurements|length }}</strong></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <section class="card panel-card">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Mes réseaux</h2><span class="text-secondary small">{{ networks|length }} réseau(x)</span></div>
+        {% for network in networks %}
+        <a class="network-row" href="{% url 'network-detail' network.id %}">
+          <span><strong>{{ network.name }}</strong><small>{{ network.site|default:"Site non précisé" }}</small></span>
+          <span class="text-secondary">{{ network.device_count }} équipement(s) →</span>
+        </a>
+        {% empty %}<p class="empty-state">Aucun réseau pour le moment. Créez votre premier réseau ci-contre.</p>{% endfor %}
+      </div>
+    </section>
+    <section class="card panel-card mt-4">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Mesures récentes</h2>
+        {% for measurement in recent_measurements %}
+        <div class="list-row">
+          <span><strong>{{ measurement.device.name }}</strong><small>{{ measurement.collected_at|date:"d/m/Y H:i" }} · {{ measurement.get_source_display }}</small></span>
+          <span class="text-end">{% if measurement.available %}{{ measurement.latency_ms|default:"—" }} ms{% else %}Aucune réponse{% endif %}<small class="d-block">{% if measurement.is_simulated %}Simulée{% else %}Réelle{% endif %}</small></span>
+        </div>
+        {% empty %}<p class="empty-state">Les mesures apparaîtront ici après une simulation.</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+  <div class="col-lg-5">
+    <section class="card panel-card mb-4">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Créer un réseau</h2>
+        <form method="post" action="{% url 'network-create' %}">
+          {% csrf_token %}
+          <div class="mb-3"><label class="form-label">Nom</label>{{ network_form.name }}</div>
+          <div class="mb-3"><label class="form-label">Site</label>{{ network_form.site }}</div>
+          <div class="mb-3"><label class="form-label">Description</label>{{ network_form.description }}</div>
+          <button class="btn btn-primary" type="submit">Créer le réseau</button>
+        </form>
+      </div>
+    </section>
+    <section class="card panel-card">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Alertes à examiner</h2>
+        {% for alert in alerts %}
+        <div class="alert-item">
+          <div class="d-flex justify-content-between gap-2"><strong>{{ alert.message }}</strong><span class="badge priority-{{ alert.priority }}">{{ alert.get_priority_display }}</span></div>
+          <p class="small text-secondary mt-2 mb-2">{{ alert.device.name }} · {{ alert.explanation }}</p>
+          <p class="small mb-2"><strong>À vérifier :</strong> {{ alert.recommendation }}</p>
+          <form method="post" action="{% url 'close-alert' alert.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Clôturer</button></form>
+        </div>
+        {% empty %}<p class="empty-state">Aucune alerte ouverte.</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
