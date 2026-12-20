@@ -72,7 +72,7 @@ def explain(config, problems):
     body = json.dumps({
         "contents": [{"parts": [{"text": PROMPT.format(
             config=config, problems=texte_problemes)}]}],
-        "generationConfig": {"temperature": 0.2},
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
     }).encode("utf-8")
 
     derniere_erreur = None

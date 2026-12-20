@@ -1,0 +1,71 @@
+<!-- frontend/templates/agent/analyze.html -->
+{% extends "base.html" %}
+{% block title %}Analyse de configuration · SmartNetwork AI{% endblock %}
+
+{% block content %}
+<p class="text-uppercase fw-bold small text-info mb-1">Agent IA</p>
+<h1 class="mb-2">Analyse de configuration</h1>
+<p class="text-muted">Colle la configuration d'un switch Cisco : l'agent détecte les erreurs, les explique et propose les corrections.</p>
+
+<form method="post" id="analyze-form" class="mb-4">
+  {% csrf_token %}
+  <textarea name="config" class="form-control font-monospace mb-3" rows="14"
+            placeholder="Colle ici le résultat de « show running-config »">{{ config }}</textarea>
+  <button type="submit" class="btn btn-primary" id="analyze-btn">Analyser</button>
+</form>
+
+{% if problems is not None %}
+  <h2 class="h4">Erreurs détectées par les règles</h2>
+  {% if problems %}
+    <div class="table-responsive mb-4">
+      <table class="table align-middle">
+        <thead>
+          <tr><th>Gravité</th><th>Interface</th><th>Problème</th><th>Correction</th></tr>
+        </thead>
+        <tbody>
+          {% for p in problems %}
+          <tr>
+            <td>
+              {% if p.severity == "error" %}
+                <span class="badge text-bg-danger">Erreur</span>
+              {% else %}
+                <span class="badge text-bg-warning">Avertissement</span>
+              {% endif %}
+            </td>
+            <td>{{ p.interface }}</td>
+            <td>{{ p.message }}</td>
+            <td><pre class="mb-0 small">{{ p.fix }}</pre></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-success">Aucune erreur détectée par les règles.</div>
+  {% endif %}
+
+  <h2 class="h4">Explication de l'agent</h2>
+  <div class="card card-body mb-4" id="explanation"></div>
+  {{ explanation|json_script:"explanation-data" }}
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <script>
+    var raw = JSON.parse(document.getElementById("explanation-data").textContent);
+    var box = document.getElementById("explanation");
+    if (window.marked && window.DOMPurify) {
+      box.innerHTML = DOMPurify.sanitize(marked.parse(raw));
+    } else {
+      box.style.whiteSpace = "pre-wrap";
+      box.textContent = raw;
+    }
+  </script>
+{% endif %}
+
+<script>
+  document.getElementById("analyze-form").addEventListener("submit", function () {
+    var btn = document.getElementById("analyze-btn");
+    btn.disabled = true;
+    btn.textContent = "Analyse en cours…";
+  });
+</script>
+{% endblock %}
