@@ -1,3 +1,4 @@
+
 # backend/agent/llm.py
 import json
 import os
@@ -6,8 +7,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-# Modèles essayés dans l'ordre. Copie les identifiants exacts depuis AI Studio
-# (bouton "Get code"), le premier est le principal, les suivants servent de secours.
+# Modèles essayés dans l'ordre : le premier est le principal, les suivants servent
+# de secours. Si un identifiant est refusé, copie le bon depuis AI Studio (Get code).
 MODELS = ["gemini-4-hydrogen", "gemini-2.5-flash"]
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 RETRIES = 3        # tentatives par modèle
@@ -38,11 +39,15 @@ def get_api_key():
     key = os.getenv("GEMINI_API_KEY")
     if key:
         return key
-    env_file = Path(__file__).resolve().parents[2] / ".env"
-    if env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            if line.startswith("GEMINI_API_KEY="):
-                return line.split("=", 1)[1].strip()
+    candidats = [Path.cwd() / ".env", Path.home() / ".smartnetwork.env",
+                 Path(__file__).resolve().parents[2] / ".env"]
+    for env_file in candidats:
+        try:
+            for line in env_file.read_text(encoding="utf-8").splitlines():
+                if line.startswith("GEMINI_API_KEY="):
+                    return line.split("=", 1)[1].strip()
+        except (OSError, IndexError):
+            continue
     return None
 
 
@@ -56,9 +61,9 @@ def call_model(model, body, key):
     return data["candidates"][0]["content"]["parts"][0]["text"]
 
 
-def explain(config, problems):
-    """Explique les erreurs avec le modèle. Si tous les essais échouent,
-    retourne au moins la liste des erreurs trouvées par les règles."""
+def explain(config, problems, prompt=PROMPT):
+    """Explique avec le modèle. Si tous les essais échouent, retourne au moins
+    la liste des problèmes trouvés par les règles."""
     texte_problemes = "\n".join(
         f"- {p['interface']} : {p['message']}\n    correction : "
         + p["fix"].replace("\n", " / ")
@@ -70,7 +75,7 @@ def explain(config, problems):
         return "Clé GEMINI_API_KEY manquante dans .env.\n\n" + texte_problemes
 
     body = json.dumps({
-        "contents": [{"parts": [{"text": PROMPT.format(
+        "contents": [{"parts": [{"text": prompt.format(
             config=config, problems=texte_problemes)}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 8192},
     }).encode("utf-8")
@@ -86,7 +91,7 @@ def explain(config, problems):
                     break            # inutile de réessayer ce modèle
             except Exception as e:
                 derniere_erreur = f"{model} : {e}"
-            time.sleep(2 * (essai + 1))   # attente avant nouvel essai
+            time.sleep(2 * (essai + 1))
 
     return (f"Le modèle est indisponible ({derniere_erreur}).\n"
-            "Erreurs trouvées par les règles seules :\n" + texte_problemes)
+            "Problèmes trouvés par les règles seules :\n" + texte_problemes)
