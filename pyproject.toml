@@ -1,0 +1,17 @@
+# pyproject.toml
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smartnetwork"
+version = "0.1.0"
+description = "SmartNetwork AI : agent d'analyse reseau et securite"
+requires-python = ">=3.10"
+
+[project.scripts]
+smartnetwork = "cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "backend/agent"}
+py-modules = ["analyzer", "llm", "linux_audit", "windows_audit", "actions", "cli", "assistant"]
