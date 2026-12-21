@@ -29,7 +29,7 @@ def parse_interfaces(config):
     return interfaces
 
 
-def analyze(config):
+def _analyze_base(config):
     """Retourne une liste de problèmes détectés."""
     problems = []
     interfaces = parse_interfaces(config)
@@ -70,4 +70,29 @@ def analyze(config):
                         "message": f"Le trunk n'autorise pas les VLAN {liste}.",
                         "fix": f"interface {name}\n switchport trunk allowed vlan add {liste}",
                     })
+    return problems
+
+def analyze(config):
+    """Règles de base, puis règles supplémentaires."""
+    problems = _analyze_base(config)
+    interfaces = parse_interfaces(config)
+
+    for name, lines in interfaces.items():
+        a_acces = any(l.startswith("switchport access vlan") for l in lines)
+        a_trunk = any(l.startswith("switchport trunk allowed vlan") for l in lines)
+
+        if a_acces and "switchport mode access" not in lines:
+            problems.append({
+                "severity": "warning",
+                "interface": name,
+                "message": "Le port a un VLAN d'accès mais n'est pas explicitement en mode access.",
+                "fix": f"interface {name}\n switchport mode access",
+            })
+        if a_trunk and "switchport mode trunk" not in lines:
+            problems.append({
+                "severity": "error",
+                "interface": name,
+                "message": "Des VLAN de trunk sont configurés mais le port n'est pas en mode trunk.",
+                "fix": f"interface {name}\n switchport mode trunk",
+            })
     return problems

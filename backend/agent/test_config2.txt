@@ -1,0 +1,8 @@
+vlan 10
+vlan 20
+!
+interface FastEthernet0/4
+ switchport access vlan 10
+!
+interface GigabitEthernet0/2
+ switchport trunk allowed vlan 10,20

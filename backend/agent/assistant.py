@@ -80,9 +80,9 @@ def lancer():
     print("Qu'est-ce que tu veux faire sur cette machine ?")
     print("(ex. : vérifier la protection de la machine, ouvrir le bloc-notes,")
     print(" démarrer ma machine virtuelle et y installer l'agent, quitter)\n")
-if platform.system() == "Windows" and not actions.est_admin():
+    if platform.system() == "Windows" and not actions.est_admin():
         print("Note : je tourne sans droits administrateur. Je peux vérifier,")
-        print("mais pas corriger. Relance le terminal en administrateur pour corriger.\n"
+        print("mais pas corriger. Relance le terminal en administrateur pour corriger.\n")
     while True:
         try:
             texte = input("> ").strip()
